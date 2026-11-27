@@ -7,7 +7,6 @@
             "dom",
             "es2022"
         ],
-        "module": "amd",
         "sourceMap": false,
         "strict": false,
         "allowUnreachableCode": false,
@@ -19,7 +18,7 @@
         "strictNullChecks": true,
         "strictPropertyInitialization": true,
         "types": [],
-        "outFile": "../bin/js/pantheon.js",
+        "noEmit": true,
         "declaration": true,
         "declarationMap": true
     }

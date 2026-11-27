@@ -203,7 +203,7 @@ namespace S {
         }
     }
 
-    export function yield(): Script.Function {
+    export function yieldd(): Script.Function {
         return function*() {
             yield;
         }

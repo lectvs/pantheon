@@ -1331,7 +1331,7 @@ declare namespace PIXI {
          */
         ticker: PIXI.Ticker;
     }
-    module Application {
+    namespace Application {
         /**
          * @memberof PIXI.Application
          * @typedef {object} Plugin
@@ -7327,7 +7327,7 @@ declare namespace PIXI {
              */
             destroy(): void;
         }
-        module SVGResource {
+        namespace SVGResource {
             /**
              * Typedef for Size object.
              *
@@ -10838,7 +10838,7 @@ declare namespace PIXI {
         pre?: PIXI.Loader.loaderMiddleware;
         use?: PIXI.Loader.loaderMiddleware;
     };
-    module Loader {
+    namespace Loader {
         /**
          * @memberof PIXI.Loader
          * @callback loaderMiddleware
@@ -18000,7 +18000,7 @@ declare namespace PIXI {
          */
         getGlobalPosition(point?: PIXI.Point, skipUpdate?: boolean): PIXI.Point;
     }
-    module AnimatedSprite {
+    namespace AnimatedSprite {
         /**
          * @memberof PIXI.AnimatedSprite
          * @typedef {object} FrameObject
