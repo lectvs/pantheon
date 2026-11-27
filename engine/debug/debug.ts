@@ -20,10 +20,95 @@ namespace Debug {
     }
 }
 
-class Debug {
-    static init(config: Debug.Config) {
+namespace Debug {
+    var _DEBUG: boolean;
+    var _QUERY_PARAMS: URLSearchParams;
+    var _SHOW_ALL_PHYSICS_BOUNDS: boolean;
+    var _SHOW_TOUCHES: boolean;
+    var _MOVE_CAMERA_WITH_ARROWS: boolean;
+    var _SKIP_RATE: number;
+    var _SKIP_RATE_KEY_MODIFIER: number = 1;
+    var _PROGRAMMATIC_INPUT: boolean;
+    var _AUTOPLAY: boolean;
+    var _SKIP_MAIN_MENU_STAGE: Factory<World> | undefined;
+    var _FRAME_STEP_ENABLED: boolean;
+    var _RESET_OPTIONS_AT_START: boolean;
+    var _FORCE_MOBILE: boolean;
+
+    export declare var DEBUG: boolean;
+    export declare var QUERY_PARAMS: URLSearchParams;
+    export declare var SHOW_ALL_PHYSICS_BOUNDS: boolean;
+    export declare var SHOW_TOUCHES: boolean;
+    export declare var MOVE_CAMERA_WITH_ARROWS: boolean;
+    export declare var SKIP_RATE: number;
+    export declare var SKIP_RATE_KEY_MODIFIER: number;
+    export declare var PROGRAMMATIC_INPUT: boolean;
+    export declare var AUTOPLAY: boolean;
+    export declare var SKIP_MAIN_MENU_STAGE: Factory<World> | undefined;
+    export declare var FRAME_STEP_ENABLED: boolean;
+    export declare var RESET_OPTIONS_AT_START: boolean;
+    export declare var FORCE_MOBILE: boolean;
+
+    export var FONT: string;
+    export var FONT_STYLE: SpriteText.Style;
+    export var SHOW_OVERLAY: boolean;
+    export var OVERLAY_FEEDS: ((world: World) => string | number)[];
+    export var SKIP_RATE_KEY_MODIFIER_MAX: number;
+    export var EXPERIMENTS: Dict<Experiment>;
+
+    Object.defineProperties(Debug, {
+        DEBUG: {
+            get: () => _DEBUG,
+            set: (value: boolean) => { _DEBUG = value; },
+        },
+        QUERY_PARAMS: {
+            get: () => DEBUG ? _QUERY_PARAMS : Utils.EMPTY_QUERY_PARAMS,
+        },
+        SHOW_ALL_PHYSICS_BOUNDS: {
+            get: () => DEBUG && _SHOW_ALL_PHYSICS_BOUNDS,
+            set: (value: boolean) => { _SHOW_ALL_PHYSICS_BOUNDS = value; },
+        },
+        SHOW_TOUCHES: {
+            get: () => DEBUG && _SHOW_TOUCHES,
+            set: (value: boolean) => { _SHOW_TOUCHES = value; },
+        },
+        MOVE_CAMERA_WITH_ARROWS: {
+            get: () => DEBUG && _MOVE_CAMERA_WITH_ARROWS,
+            set: (value: boolean) => { _MOVE_CAMERA_WITH_ARROWS = value; },
+        },
+        SKIP_RATE: {
+            get: () => DEBUG ? M.clamp(_SKIP_RATE * _SKIP_RATE_KEY_MODIFIER, 1, Infinity) : 1,
+            set: (value: number) => { _SKIP_RATE = value; },
+        },
+        PROGRAMMATIC_INPUT: {
+            get: () => DEBUG && _PROGRAMMATIC_INPUT,
+            set: (value: boolean) => { _PROGRAMMATIC_INPUT = value; },
+        },
+        AUTOPLAY: {
+            get: () => DEBUG && _AUTOPLAY,
+            set: (value: boolean) => { _AUTOPLAY = value; },
+        },
+        SKIP_MAIN_MENU_STAGE: {
+            get: () => DEBUG ? _SKIP_MAIN_MENU_STAGE : undefined,
+            set: (value: Factory<World> | undefined) => { _SKIP_MAIN_MENU_STAGE = value; },
+        },
+        FRAME_STEP_ENABLED: {
+            get: () => DEBUG && _FRAME_STEP_ENABLED,
+            set: (value: boolean) => { _FRAME_STEP_ENABLED = value; },
+        },
+        RESET_OPTIONS_AT_START: {
+            get: () => DEBUG && _RESET_OPTIONS_AT_START,
+            set: (value: boolean) => { _RESET_OPTIONS_AT_START = value; },
+        },
+        FORCE_MOBILE: {
+            get: () => DEBUG && _FORCE_MOBILE,
+            set: (value: boolean) => { _FORCE_MOBILE = value; },
+        },
+    });
+
+    export function init(config: Debug.Config) {
         Debug.DEBUG = config.debug ?? false;
-        Debug._QUERY_PARAMS = Utils.getQueryParams();
+        _QUERY_PARAMS = Utils.getQueryParams();
         Debug.FONT = config.font ?? SpriteText.DEFAULT_FONT;
         Debug.FONT_STYLE = config.fontStyle ?? { color: 0xFFFFFF };
         Debug.SHOW_ALL_PHYSICS_BOUNDS = config.showAllPhysicsBounds ?? false;
@@ -42,7 +127,7 @@ class Debug {
         Debug.EXPERIMENTS = config.experiments ?? {};
     }
 
-    static update() {
+    export function update() {
         for (let experiment in Debug.EXPERIMENTS) {
             Debug.EXPERIMENTS[experiment].update(experiment);
         }
@@ -64,80 +149,24 @@ class Debug {
                 Main.takeScreenshot(1, 'clipboard');
             }
 
-            Debug._SKIP_RATE_KEY_MODIFIER = Debug.isSkipping() ? Debug.SKIP_RATE_KEY_MODIFIER_MAX : 1;
+            _SKIP_RATE_KEY_MODIFIER = Debug.isSkipping() ? Debug.SKIP_RATE_KEY_MODIFIER_MAX : 1;
         }
     }
 
-    static isDebugInputAllowed() {
+    export function isDebugInputAllowed() {
         if (global.world) {
             return global.world.allowDebugInput;
         }
         return true;
     }
 
-    static isSkipping() {
+    export function isSkipping() {
         return Debug.DEBUG && Input.isDown(Input.DEBUG_SKIP_RATE);
     }
 
-    private static _DEBUG: boolean;
-    static get DEBUG() { return this._DEBUG; }
-    static set DEBUG(value: boolean) { this._DEBUG = value; }
-
-    private static _QUERY_PARAMS: URLSearchParams;
-    static get QUERY_PARAMS() { return this.DEBUG ? this._QUERY_PARAMS : Utils.EMPTY_QUERY_PARAMS };
-    
-    static FONT: string;
-    static FONT_STYLE: SpriteText.Style;
-
-    private static _SHOW_ALL_PHYSICS_BOUNDS: boolean;
-    static get SHOW_ALL_PHYSICS_BOUNDS() { return this.DEBUG && this._SHOW_ALL_PHYSICS_BOUNDS; }
-    static set SHOW_ALL_PHYSICS_BOUNDS(value: boolean) { this._SHOW_ALL_PHYSICS_BOUNDS = value; }
-
-    private static _SHOW_TOUCHES: boolean;
-    static get SHOW_TOUCHES() { return this.DEBUG && this._SHOW_TOUCHES; }
-    static set SHOW_TOUCHES(value: boolean) { this._SHOW_TOUCHES = value; }
-
-    private static _MOVE_CAMERA_WITH_ARROWS: boolean;
-    static get MOVE_CAMERA_WITH_ARROWS() { return this.DEBUG && this._MOVE_CAMERA_WITH_ARROWS; }
-    static set MOVE_CAMERA_WITH_ARROWS(value: boolean) { this._MOVE_CAMERA_WITH_ARROWS = value; }
-
-    static SHOW_OVERLAY: boolean;
-    static OVERLAY_FEEDS: ((world: World) => string | number)[];
-
-    private static _SKIP_RATE: number;
-    private static _SKIP_RATE_KEY_MODIFIER: number = 1;
-    static SKIP_RATE_KEY_MODIFIER_MAX: number;
-    static get SKIP_RATE() { return this.DEBUG ? M.clamp(this._SKIP_RATE * this._SKIP_RATE_KEY_MODIFIER, 1, Infinity) : 1; }
-    static set SKIP_RATE(value: number) { this._SKIP_RATE = value; }
-
-    private static _PROGRAMMATIC_INPUT: boolean;
-    static get PROGRAMMATIC_INPUT() { return this.DEBUG && this._PROGRAMMATIC_INPUT; }
-    static set PROGRAMMATIC_INPUT(value: boolean) { this._PROGRAMMATIC_INPUT = value; }
-
-    private static _AUTOPLAY: boolean;
-    static get AUTOPLAY() { return this.DEBUG && this._AUTOPLAY; }
-    static set AUTOPLAY(value: boolean) { this._AUTOPLAY = value; }
-
-    private static _SKIP_MAIN_MENU_STAGE: Factory<World> | undefined;
-    static get SKIP_MAIN_MENU_STAGE(): Factory<World> | undefined { return this.DEBUG ? this._SKIP_MAIN_MENU_STAGE : undefined; }
-    static set SKIP_MAIN_MENU_STAGE(value: Factory<World> | undefined) { this._SKIP_MAIN_MENU_STAGE = value; }
-
-    private static _FRAME_STEP_ENABLED: boolean;
-    static get FRAME_STEP_ENABLED() { return this.DEBUG && this._FRAME_STEP_ENABLED; }
-    static set FRAME_STEP_ENABLED(value: boolean) { this._FRAME_STEP_ENABLED = value; }
-    static frameStepSkipFrame() {
-        return this.FRAME_STEP_ENABLED && !(Input.justDown(Input.DEBUG_FRAME_SKIP_STEP) || Input.isDown(Input.DEBUG_FRAME_SKIP_RUN));
+    export function frameStepSkipFrame() {
+        return Debug.FRAME_STEP_ENABLED && !(Input.justDown(Input.DEBUG_FRAME_SKIP_STEP) || Input.isDown(Input.DEBUG_FRAME_SKIP_RUN));
     }
-
-    private static _RESET_OPTIONS_AT_START: boolean;
-    static get RESET_OPTIONS_AT_START() { return this.DEBUG && this._RESET_OPTIONS_AT_START; }
-    static set RESET_OPTIONS_AT_START(value: boolean) { this._RESET_OPTIONS_AT_START = value; }
-
-    private static _FORCE_MOBILE: boolean;
-    static get FORCE_MOBILE() { return this.DEBUG && this._FORCE_MOBILE; }
-    static set FORCE_MOBILE(value: boolean) { this._FORCE_MOBILE = value; }
-
-    static EXPERIMENTS: Dict<Experiment>;
 }
 
 function get(nameOrType: string | (new (...args: any[]) => any)) {
