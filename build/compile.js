@@ -9,8 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
-const TSC = process.env.TSC || 'tsc';
-const SHELL = process.platform === 'win32';
+const USE_SHELL = process.platform === 'win32';
 const USE_STRICT = /^"use strict";\r?\n/;
 
 /**
@@ -23,13 +22,15 @@ exports.compile = function(directory, project, options = {}) {
     let args = ['-p', project.tsconfig];
 
     if (!options.watch) {
-        let result = spawnSync(TSC, args, { cwd: directory, stdio: 'inherit', shell: SHELL });
+        let result = runTsc(spawnSync, directory, args, { stdio: 'inherit' });
+        if (result.error) return tscNotFound(result.error);
         writeBundles(directory, project);
         return result.status ?? 1;
     }
 
     args.push('-w', '--preserveWatchOutput');
-    let tsc = spawn(TSC, args, { cwd: directory, stdio: ['ignore', 'pipe', 'inherit'], shell: SHELL });
+    let tsc = runTsc(spawn, directory, args, { stdio: ['ignore', 'pipe', 'inherit'] });
+    tsc.on('error', error => process.exit(tscNotFound(error)));
     let buffer = '';
     tsc.stdout.on('data', chunk => {
         process.stdout.write(chunk);
@@ -87,7 +88,7 @@ function writeBundle(out, files) {
 
 // Program file order, which is the order `outFile` concatenated in.
 function listSourceFiles(directory, tsconfig) {
-    let result = spawnSync(TSC, ['-p', tsconfig, '--listFilesOnly'], { cwd: directory, encoding: 'utf-8', shell: SHELL });
+    let result = runTsc(spawnSync, directory, ['-p', tsconfig, '--listFilesOnly'], { encoding: 'utf-8' });
     if (!result.stdout) {
         console.error(`[compile] Could not list files for ${tsconfig}:\n${result.stderr}`);
         return undefined;
@@ -97,4 +98,25 @@ function listSourceFiles(directory, tsconfig) {
         .map(line => line.trim())
         .filter(line => /\.tsx?$/.test(line) && !/\.d\.tsx?$/.test(line))
         .map(line => path.resolve(directory, line));
+}
+
+// Uses, in order: the TSC environment variable, the project's own TypeScript
+// (node_modules), then `tsc` from PATH.
+function runTsc(spawnFn, directory, args, options) {
+    options = { cwd: directory, ...options };
+    if (process.env.TSC) {
+        return spawnFn(process.env.TSC, args, { ...options, shell: USE_SHELL });
+    }
+    let local = path.join(directory, 'node_modules', 'typescript', 'bin', 'tsc');
+    if (fs.existsSync(local)) {
+        return spawnFn(process.execPath, [local, ...args], options);
+    }
+    return spawnFn('tsc', args, { ...options, shell: USE_SHELL });
+}
+
+function tscNotFound(error) {
+    if (error.code !== 'ENOENT') throw error;
+    console.error('[compile] Could not find tsc. Install TypeScript in the project (npm i -D typescript),');
+    console.error('[compile] make sure tsc is on the PATH this process sees, or set the TSC environment variable.');
+    return 1;
 }
