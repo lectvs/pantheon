@@ -132,7 +132,7 @@ class Main {
 
         if (MobileUtils.isMobileBrowser()) {
             document.body.style.backgroundColor = 'black';
-            if (this.config.scaling.scaleMode === 'upscale' && (window.innerWidth < 540 || window.innerHeight < 540)) {
+            if (this.config.scaling.scaleMode === 'upscale' && (ScaleManager.getViewportWidth() < 540 || ScaleManager.getViewportHeight() < 540)) {
                 console.log('Overriding scale mode due to low-res screen');
                 this.config.scaling.scaleMode = 'mobilesmallscreen';
             }

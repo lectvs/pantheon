@@ -43,14 +43,15 @@ class ScaleManager {
             Main.rendererView.style.transform = '';
             upscale = newScale;
         } else {
-            Main.rendererView.style.transform = `scale(${newScale / 5})`;
-            upscale = 5;
+            upscale = this.getMobileSmallScreenUpscale(newScale);
+            Main.rendererView.style.transform = `scale(${newScale / upscale})`;
         }
 
         this.resize(upscale);
+        this.centerOnMobile();
 
-        this.currentCanvasWidth = window.innerWidth;
-        this.currentCanvasHeight = window.innerHeight;
+        this.currentCanvasWidth = this.getViewportWidth();
+        this.currentCanvasHeight = this.getViewportHeight();
     }
 
     private static scaleWindowed() {
@@ -92,8 +93,8 @@ class ScaleManager {
     }
 
     private static getFullscreenScale() {
-        let hscale = window.innerWidth / global.gameWidth;
-        let vscale = window.innerHeight / global.gameHeight;
+        let hscale = this.getViewportWidth() / global.gameWidth;
+        let vscale = this.getViewportHeight() / global.gameHeight;
 
         if (this.expandDirection === 'horizontal') {
             return vscale;
@@ -106,16 +107,84 @@ class ScaleManager {
         return Math.min(hscale, vscale);
     }
 
+    /**
+     * On mobile, window.innerWidth/innerHeight are in CSS pixels, which are smaller than the physical resolution
+     * by a factor of devicePixelRatio. Fall back to a fixed upscale of 5 if devicePixelRatio is unavailable.
+     */
+    private static getMobileSmallScreenUpscale(cssScale: number) {
+        const FALLBACK_UPSCALE = 5;
+        let dpr = window.devicePixelRatio;
+        if (!isFinite(dpr) || dpr <= 0 || !isFinite(cssScale) || cssScale <= 0) {
+            return FALLBACK_UPSCALE;
+        }
+        // Subtract a small epsilon so that float noise (e.g. 3.0000001) doesn't bump us up an extra level.
+        let upscale = Math.ceil(cssScale * dpr - 0.01);
+        return M.clamp(upscale, 1, FALLBACK_UPSCALE);
+    }
+
+    /**
+     * Width of the visible area in CSS pixels.
+     */
+    static getViewportWidth() {
+        if (!MobileUtils.isMobileBrowser()) return window.innerWidth;
+        let screenSize = this.getOrientedScreenSize();
+        return screenSize ? Math.min(window.innerWidth, screenSize.width) : window.innerWidth;
+    }
+
+    /**
+     * Height of the visible area in CSS pixels.
+     */
+    static getViewportHeight() {
+        if (!MobileUtils.isMobileBrowser()) return window.innerHeight;
+        let screenSize = this.getOrientedScreenSize();
+        return screenSize ? Math.min(window.innerHeight, screenSize.height) : window.innerHeight;
+    }
+
+    /**
+     * Some mobile browsers (e.g. Brave on Android) keep reporting the portrait viewport height after rotating
+     * to landscape, so window.innerWidth/innerHeight are inaccurate. The screen dimensions are reliable, but
+     * sometimes they are swapped on Android (iOS does not swap), so orient them explicitly.
+     */
+    private static getOrientedScreenSize(): { width: number, height: number } | undefined {
+        let sw = window.screen?.width;
+        let sh = window.screen?.height;
+        if (!sw || !sh || !isFinite(sw) || !isFinite(sh)) return undefined;
+
+        let long = Math.max(sw, sh);
+        let short = Math.min(sw, sh);
+        return this.isLandscape()
+            ? { width: long, height: short }
+            : { width: short, height: long };
+    }
+
+    private static isLandscape() {
+        let orientationType = window.screen?.orientation?.type;
+        if (orientationType) return orientationType.startsWith('landscape');
+        let legacyOrientation = (window as any).orientation;
+        if (typeof legacyOrientation === 'number') return Math.abs(legacyOrientation) === 90;
+        return window.innerWidth > window.innerHeight;
+    }
+
+    /**
+     * The page centers the game with CSS percentages, which are relative to the (possibly wrong) layout viewport.
+     * On mobile, center it in pixels using the corrected viewport size instead.
+     */
+    private static centerOnMobile() {
+        if (!MobileUtils.isMobileBrowser()) return;
+        document.body.style.left = `${this.getViewportWidth() / 2}px`;
+        document.body.style.top = `${this.getViewportHeight() / 2}px`;
+    }
+
     private static isFullscreen() {
         return Fullscreen.enabled || MobileUtils.isMobileBrowser();
     }
 
     private static getTargetWidth() {
-        return this.isFullscreen() ? window.innerWidth : OrFactory.resolve(Main.config.gameWidth) * this.windowedScale;
+        return this.isFullscreen() ? this.getViewportWidth() : OrFactory.resolve(Main.config.gameWidth) * this.windowedScale;
     }
 
     private static getTargetHeight() {
-        return this.isFullscreen() ? window.innerHeight : OrFactory.resolve(Main.config.gameHeight) * this.windowedScale;
+        return this.isFullscreen() ? this.getViewportHeight() : OrFactory.resolve(Main.config.gameHeight) * this.windowedScale;
     }
 
     static getWindowedCanvasScaleFor(scaling: Main.Config['scaling']) {
