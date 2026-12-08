@@ -123,7 +123,8 @@ class Main {
             width: global.gameWidth * global.upscale,
             height: global.gameHeight * global.upscale,
             backgroundColor: global.backgroundColor,
-            transparent: Debug.DEBUG,
+            // Transparent canvas is needed for copyText to produce a transparent background, but reduces performance slightly. Disable it on mobile.
+            transparent: Debug.DEBUG && !IS_MOBILE,
         });
         document.body.appendChild(Main.renderer.view);
         Main.renderer.view.style.setProperty('transform', `scale(${ScaleManager.getWindowedCanvasScaleFor(this.config.scaling)})`);
