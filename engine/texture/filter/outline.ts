@@ -134,6 +134,8 @@ namespace TextureFilters {
             this._fillCorners = value;
         }
 
+        readonly thickness: 1 | 2;
+
         constructor(color: number, alpha: number, thickness: 1 | 2 = 1, matchAlpha: boolean = true, fillCorners: boolean = false) {
             super({
                 uniforms: {
@@ -146,6 +148,7 @@ namespace TextureFilters {
                 code: thickness === 2 ? CODE_THICKNESS_2 : CODE_THICKNESS_1,
             });
 
+            this.thickness = thickness;
             this._color = color;
             this._alpha = alpha;
             this._matchAlpha = matchAlpha;
