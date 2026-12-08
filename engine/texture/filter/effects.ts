@@ -293,6 +293,11 @@ namespace Effects {
                 this._toffset = toffset;
             }
 
+            override doesAffectRender(): boolean {
+                if (this.strength === 0) return false;
+                return super.doesAffectRender();
+            }
+
             enable(strength: number = this.strength, speed: number = this.speed, spread: number = this.spread) {
                 this.strength = strength;
                 this.speed = speed;
@@ -355,6 +360,11 @@ namespace Effects {
                 this._distance = distance;
                 this._color = color;
                 this._alpha = alpha;
+            }
+
+            override doesAffectRender(): boolean {
+                if (this.alpha <= 0 || this.distance === 0) return false;
+                return super.doesAffectRender();
             }
 
             enable(distance: number = this.distance, color: number = this.color, alpha: number = this.alpha) {

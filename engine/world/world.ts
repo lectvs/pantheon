@@ -144,7 +144,6 @@ class World {
 
     get shouldRenderToTexture() {
         return this.effects.hasEffects()
-            || !this.camera.screenShakePhysicallyMovesCamera
             || this.scaleX !== 1
             || this.scaleY !== 1;
     }
@@ -393,7 +392,10 @@ class World {
             }
 
             if (layer.shouldRenderToOwnLayer) {
-                layer.renderToContainer(this.renderLayer(layer), this.camera);
+                let layerRenderResult = this.renderLayer(layer);
+                // Skip layer if there's nothing to render.
+                if (layerRenderResult.length === 0) continue;
+                layer.renderToContainer(layerRenderResult, this.camera);
                 let layerContainer = layer.getContainer();
                 let layerSprite = layer.getSprite();
                 let layerTexture = layerSprite.texture as PIXI.RenderTexture;
@@ -1423,9 +1425,19 @@ namespace World {
             });
         }
 
+        private shakeX = 0;
+        private shakeY = 0;
+
         setShake(shakeX: number, shakeY: number) {
+            this.shakeX = shakeX;
+            this.shakeY = shakeY;
             this.setUniform('shakeX', shakeX);
             this.setUniform('shakeY', shakeY);
+        }
+
+        override doesAffectRender(): boolean {
+            if (this.shakeX === 0 && this.shakeY === 0) return false;
+            return super.doesAffectRender();
         }
     }
 }
