@@ -11,11 +11,23 @@ class ScaleManager {
     private static currentCanvasWidth: number;
     private static currentCanvasHeight: number;
 
+    private static resolutionScale = 1;
+
     static init(config: Main.Config) {
         this.scaleMode = config.scaling.scaleMode;
         this.expandDirection = config.scaling.expandDirection;
         this.windowedScale = config.scaling.windowedScale;
         this.scale();
+    }
+
+    /**
+     * Resolution scale, which makes the game render at a lower resolution, then scale up.
+     * @param resolutionScale The resolution scale. Should be 1, 0.5, 0.25, etc.
+     */
+    static setResolutionScale(resolutionScale: number) {
+        if (this.resolutionScale === resolutionScale) return;
+        this.resolutionScale = resolutionScale;
+        if (this.scaleMode) this.scale();
     }
 
     static update() {
@@ -47,6 +59,14 @@ class ScaleManager {
             Main.rendererView.style.transform = `scale(${newScale / upscale})`;
         }
 
+        if (this.scaleMode !== 'canvas') {
+            let reducedUpscale = this.applyResolutionScale(upscale);
+            if (reducedUpscale !== upscale) {
+                upscale = reducedUpscale;
+                Main.rendererView.style.transform = `scale(${newScale / upscale})`;
+            }
+        }
+
         this.resize(upscale);
         this.centerOnMobile();
 
@@ -66,12 +86,23 @@ class ScaleManager {
             windowedScale: this.windowedScale,
         });
 
+        let reducedUpscale = this.applyResolutionScale(upscale);
+        if (reducedUpscale !== upscale) {
+            canvasScale = canvasScale * upscale / reducedUpscale;
+            upscale = reducedUpscale;
+        }
+
         Main.rendererView.style.transform = `scale(${canvasScale})`;
         
         this.resize(upscale);
 
         this.currentCanvasWidth = global.gameWidth * this.windowedScale;
         this.currentCanvasHeight = global.gameHeight * this.windowedScale;
+    }
+
+    private static applyResolutionScale(upscale: number) {
+        if (this.resolutionScale >= 1) return upscale;
+        return Math.max(1, Math.round(upscale * this.resolutionScale));
     }
 
     private static resize(upscale: number) {
